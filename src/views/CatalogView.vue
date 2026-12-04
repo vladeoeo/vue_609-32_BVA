@@ -1,11 +1,13 @@
 <script setup>
-import VProduct from './VProduct.vue';
+import VProduct from '@/components/VProduct.vue';
 import axios from 'axios';
 import { onMounted,ref,computed,watch } from 'vue';
-import SearchInput from './SearchInput.vue';
-import SortSelect from './SortSelect.vue';
+import SearchInput from '@/components/SearchInput.vue';
+import SortSelect from '@/components/SortSelect.vue';
+import ProductSkeletonLoader from '@/components/ProductSkeletonLoader.vue';
 
 const items = ref([])
+const showSkeletonLoader = ref(true);
 const fetchItems = async () => {
   try{
     const {data} = await axios.get("https://dea94707e4a68486.mokky.dev/items");
@@ -14,6 +16,7 @@ const fetchItems = async () => {
     isFavorite: false,
     isAdded: false,
   }))
+  console.log(items.value)
   } catch (e){
     console.log(e);
   }
@@ -21,6 +24,7 @@ const fetchItems = async () => {
 
 onMounted(async() => {
     await fetchItems();
+    showSkeletonLoader.value = false;
 })
 
 const searchQuery = ref("");
@@ -52,13 +56,13 @@ const filteredProducts = computed(() =>{
         result.sort((a,b) => b.price - a.price);
     } else if(sortBy.value === "name-asc"){
         result.sort((a,b) =>
-            a.title.localCompare(b.title, ["ru", "en"], {
+            a.title.localeCompare(b.title, ["ru", "en"], {
                 sensitivity: "base",
             }),
         );
     } else if(sortBy.value === "name-desc"){
         result.sort((a,b) =>
-            b.title.localCompare(a.title, ["ru", "en"], {
+            b.title.localeCompare(a.title, ["ru", "en"], {
                 sensitivity: "base"
             }),
         );
@@ -78,13 +82,20 @@ const filteredProducts = computed(() =>{
             </div>
         </div>
         <div class="grid grid-cols-5 gap-5">
-            <v-product
-                v-for="item in filteredProducts"
-                :key="item.id"
-                :img-url="item.imageUrl"
-                :title="item.title"
-                :price="item.price.toLocaleString('ru-RU')"
-            ></v-product>
+            <template v-if="showSkeletonLoader">
+                <product-skeleton-loader
+                    v-for="value in 10"
+                    :key="value"
+                ></product-skeleton-loader>
+            </template>
+            <template v-else>
+                <v-product
+                    v-for="item in filteredProducts"
+                    :key="item.id"
+                    :product="item"
+                ></v-product>
+                <p v-if="filteredProducts.length === 0">Товары не найдены</p>
+            </template>
         </div>
       </main>
 </template>
